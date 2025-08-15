@@ -1,51 +1,42 @@
-from dotenv import load_dotenv
 import os
-
-# Load .env
-load_dotenv()
-
+from dotenv import load_dotenv
 from langchain_huggingface import HuggingFaceEmbeddings
-
-
 from langchain_community.vectorstores import Chroma
 from langchain_groq import ChatGroq
-from langchain.text_splitter import CharacterTextSplitter
-from langchain_community.document_loaders import PyPDFLoader
+from langchain.chains import RetrievalQA
 
-# Load and split PDF
-loader = PyPDFLoader("data/knowledge.pdf")
-docs = loader.load()
-text_splitter = CharacterTextSplitter(chunk_size=300, chunk_overlap=50)
-chunks = text_splitter.split_documents(docs)
+# 1. Load environment variables from .env
+load_dotenv()
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-# Use HuggingFace embeddings (no OpenAI needed)
-embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
+if not GROQ_API_KEY:
+    raise ValueError("❌ GROQ_API_KEY not found. Please add it to your .env file.")
 
-# Store embeddings in Chroma DB
-vector_db = Chroma.from_documents(chunks, embeddings, persist_directory="chroma_db")
-retriever = vector_db.as_retriever(search_kwargs={"k": 5})
-
-# Use Groq for LLM
-llm = ChatGroq(
-    groq_api_key=os.getenv("GROQ_API_KEY"),
-    model="mixtral-8x7b-32768",  # You can also use "llama3-70b-8192"
-    temperature=0.5
+# 2. Load vector database (Chroma)
+vector_db = Chroma(
+    persist_directory="chroma_db",
+    embedding_function=HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 )
 
-# Chat function
-def stream_response(message, history):
-    docs = retriever.get_relevant_documents(message)
-    knowledge = "\n\n".join(doc.page_content for doc in docs)
-    prompt = f"""
-    Use the following knowledge to answer:
-    {knowledge}
+retriever = vector_db.as_retriever()
 
-    Question: {message}
-    """
-    response = llm.invoke(prompt)
-    yield response.content
+# 3. Initialize LLM (Groq Llama 3 model)
+llm = ChatGroq(model="llama3-8b-8192", api_key=GROQ_API_KEY)
 
-# Optional: if using Gradio UI
-import gradio as gr
-chatbot = gr.ChatInterface(stream_response)
-chatbot.launch()
+# 4. Create Retrieval-QA chain
+qa_chain = RetrievalQA.from_chain_type(
+    llm=llm,
+    retriever=retriever,
+    return_source_documents=True
+)
+
+# 5. Simple interactive chatbot loop
+print("🤖 Chatbot is ready! Ask me anything (type 'exit' to quit).")
+while True:
+    query = input("\nYou: ")
+    if query.lower() in ["exit", "quit"]:
+        print("👋 Goodbye!")
+        break
+
+    result = qa_chain({"query": query})
+    print(f"Bot: {result['result']}")
