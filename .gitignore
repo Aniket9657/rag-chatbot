@@ -1,1 +1,33 @@
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+
+# Virtual environment
+venv/
+.venv/
+
+# Environment variables
 .env
+
+# Chroma DB
+chroma_db/
+chroma_db.sqlite3
+
+# Data files
+/data/*.pdf
+/data/*.txt
+
+# Jupyter Notebooks checkpoints
+.ipynb_checkpoints/
+
+# VSCode
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+.
