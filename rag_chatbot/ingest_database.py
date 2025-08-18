@@ -1,11 +1,13 @@
 import os
 from langchain.text_splitter import CharacterTextSplitter
 from langchain_community.embeddings import HuggingFaceEmbeddings
+
+
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_community.vectorstores import Chroma
 
 # 1. Load PDF
-loader = PyPDFLoader(r"D:\New_chatbot\rag-chatbot\data\knowledge.pdf")
+loader = PyPDFLoader(r"D:\New_chatbot\rag_chatbot\data\knowledge.pdf")
 
 docs = loader.load()
 
